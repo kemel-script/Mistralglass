@@ -17,7 +17,7 @@ import java.util.concurrent.*;
 import java.util.zip.*;
 
 public class MainActivity extends Activity {
-    private static final int EXPORT=41, SIZE=192;
+    private static final int EXPORT=41, FOLDER=42, SIZE=192;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final ArrayList<ResolveInfo> apps=new ArrayList<>();
     private final ArrayList<ImageView> previews=new ArrayList<>();
@@ -25,30 +25,35 @@ public class MainActivity extends Activity {
     private TextView status, opacityLabel; private SeekBar opacity;
     private Switch removeBackground, cutColors; private Button export, openThemes; private LinearLayout samples;
     private String pendingTitle; private int pendingOpacity; private boolean pendingRemove, pendingCut;
-    private boolean busy;
+    private boolean busy, exportAfterFolder;
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        if(b!=null){pendingTitle=b.getString("title"); pendingOpacity=b.getInt("alpha",85); pendingRemove=b.getBoolean("remove",false); pendingCut=b.getBoolean("cut",true);}
+        if(b!=null){pendingTitle=b.getString("title"); pendingOpacity=b.getInt("alpha",85); pendingRemove=b.getBoolean("remove",false); pendingCut=b.getBoolean("cut",false); exportAfterFolder=b.getBoolean("autoFolder",false);}
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
-        LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setPadding(dp(22),dp(45),dp(22),dp(34));
-        root.setBackgroundColor(Color.rgb(10,17,20)); scroll.addView(root); setContentView(scroll);
-        root.addView(text("MISTRAL / GLASS",13,0xff80d9d4));
-        root.addView(text("Прозрачные\nиконки",36,Color.WHITE));
-        root.addView(text("Тема для HONOR · без смены лаунчера",15,0xffa4b7bd));
-        samples=new LinearLayout(this); samples.setOrientation(0); samples.setGravity(Gravity.CENTER); samples.setPadding(dp(8),dp(22),dp(8),dp(22));
-        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff0c3036,0xff344951,0xff10191f}); bg.setCornerRadius(dp(24)); samples.setBackground(bg);
-        add(root,samples,24); opacityLabel=text("Непрозрачность символов: 85%",17,Color.WHITE); add(root,opacityLabel,22);
-        opacity=new SeekBar(this); opacity.setMax(100); opacity.setProgress(85); root.addView(opacity);
-        removeBackground=new Switch(this); removeBackground.setText("Убирать фон адаптивных иконок"); removeBackground.setTextColor(Color.WHITE); removeBackground.setChecked(false); add(root,removeBackground,15);
-        cutColors=new Switch(this); cutColors.setText("Цветные участки — полностью прозрачные"); cutColors.setTextColor(Color.WHITE); cutColors.setChecked(true); add(root,cutColors,15);
-        root.addView(text("Цветные пиксели удаляются, белые, серые и чёрные остаются. Если логотип исчезает, отключите этот режим: вместо цвета получится бесцветное стекло.",14,0xffa4b7bd));
-        status=text("Поиск приложений…",15,0xffa4b7bd); add(root,status,22);
-        export=new Button(this); export.setText("Создать тему .hnt"); export.setEnabled(false); add(root,export,12);
-        openThemes=new Button(this); openThemes.setText("Открыть HONOR Темы"); add(root,openThemes,8);
-        add(root,text("Сохраните файл в HONOR/Themes. Затем: Темы → Я → Мои загрузки → Настроить → Значки. Для возврата выберите стандартные значки.",14,0xffa4b7bd),18);
-        opacity.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int p,boolean u){opacityLabel.setText("Непрозрачность символов: "+p+"%"); updatePreviews();} public void onStartTrackingTouch(SeekBar s){} public void onStopTrackingTouch(SeekBar s){}});
-        removeBackground.setOnCheckedChangeListener((v,checked)->updatePreviews()); cutColors.setOnCheckedChangeListener((v,checked)->updatePreviews());
-        export.setOnClickListener(v->chooseFile()); openThemes.setOnClickListener(v->launchThemes());
+        LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setPadding(dp(22),dp(48),dp(22),dp(36));
+        root.setBackgroundColor(0xff080b10); scroll.addView(root); setContentView(scroll);
+        TextView eyebrow=text("M I S T R A L    /    G L A S S",12,0xffa4c7e4); eyebrow.setLetterSpacing(0.06f); root.addView(eyebrow);
+        TextView heading=text("Стеклянные\nиконки",37,0xfff0f5ff); heading.setTypeface(Typeface.create("sans-serif-light",0)); add(root,heading,15);
+        add(root,text("Бесцветное стекло · MagicOS",15,0xffa5aebc),5);
+        LinearLayout hero=panel(); add(root,hero,26);
+        hero.addView(text("ПРЕДПРОСМОТР",12,0xffb6c8dd));
+        samples=new LinearLayout(this); samples.setOrientation(0); samples.setGravity(Gravity.CENTER); samples.setPadding(dp(7),dp(26),dp(7),dp(26));
+        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff223448,0xff090e16,0xff4a5564}); bg.setCornerRadius(dp(22)); samples.setBackground(bg);
+        add(hero,samples,14); add(hero,text("Нейтральное стекло без исходных цветов",13,0xffa5aebc),12);
+        LinearLayout settings=panel(); add(root,settings,16);
+        opacityLabel=text("Плотность стекла · 42%",18,0xfff0f5ff); settings.addView(opacityLabel);
+        opacity=new SeekBar(this); opacity.setMax(100); opacity.setProgress(getPreferences(0).getInt("opacity",42)); opacityLabel.setText("Плотность стекла · "+opacity.getProgress()+"%"); add(settings,opacity,9);
+        removeBackground=new Switch(this); removeBackground.setText("Только символы, без стеклянной плитки"); removeBackground.setTextColor(0xffe6edf6); removeBackground.setChecked(getPreferences(0).getBoolean("remove",false)); add(settings,removeBackground,15);
+        cutColors=new Switch(this); cutColors.setText("Убрать цветные области полностью"); cutColors.setTextColor(0xffe6edf6); cutColors.setChecked(false); add(settings,cutColors,10);
+        add(settings,text("В обычном режиме логотипы сохраняют форму, а фон пропускает обои.",13,0xffa5aebc),10);
+        status=text("Поиск приложений…",14,0xffb6c8dd); add(root,status,22);
+        export=new Button(this); styleButton(export,"Подготовить и открыть тему",true); export.setEnabled(false); add(root,export,12);
+        openThemes=new Button(this); styleButton(openThemes,"Открыть HONOR Темы",false); add(root,openThemes,10);
+        Button folder=new Button(this); styleButton(folder,"Выбрать папку тем",false); add(root,folder,10);
+        add(root,text("Первый раз выберите папку HONOR/Themes. Далее приложение сохраняет тему автоматически и открывает Темы. Нажмите «Применить» в разделе значков. Системное подтверждение требуется MagicOS.",13,0xffa5aebc),18);
+        opacity.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int p,boolean u){opacityLabel.setText("Плотность стекла · "+p+"%");if(u)getPreferences(0).edit().putInt("opacity",p).apply();updatePreviews();} public void onStartTrackingTouch(SeekBar s){} public void onStopTrackingTouch(SeekBar s){}});
+        removeBackground.setOnCheckedChangeListener((v,checked)->{getPreferences(0).edit().putBoolean("remove",checked).apply();updatePreviews();}); cutColors.setOnCheckedChangeListener((v,checked)->updatePreviews());
+        export.setOnClickListener(v->chooseFile()); openThemes.setOnClickListener(v->launchThemes()); folder.setOnClickListener(v->pickFolder(false));
         worker.execute(()->{try{
             Intent i=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
             List<ResolveInfo> found=getPackageManager().queryIntentActivities(i,0);
@@ -56,6 +61,8 @@ public class MainActivity extends Activity {
             runOnUiThread(()->{if(isDestroyed())return; apps.addAll(found); initPreviews(); if(!busy){status.setText("Найдено ярлыков: "+apps.size()); export.setEnabled(!apps.isEmpty());}});
         }catch(Exception e){runOnUiThread(()->status.setText("Не удалось прочитать список приложений: "+e.getMessage()));}});
     }
+    private LinearLayout panel(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(16),dp(16),dp(16),dp(16));GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff18212e,0xff10151e});g.setCornerRadius(dp(24));g.setStroke(dp(1),0xff2e3b4b);l.setBackground(g);return l;}
+    private void styleButton(Button b,String label,boolean primary){b.setText(label);b.setAllCaps(false);b.setTextSize(15);b.setTextColor(primary?0xff101925:0xffe4edf7);b.setMinHeight(dp(52));GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,primary?new int[]{0xffe1f1ff,0xff9cb9d4}:new int[]{0xff182330,0xff10151e});g.setCornerRadius(dp(18));g.setStroke(dp(1),0xff3d5065);b.setBackground(g);}
     private int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
     private TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
     private void add(LinearLayout root,View view,int top){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(top);root.addView(view,lp);}
@@ -65,23 +72,42 @@ public class MainActivity extends Activity {
         Drawable d=r.loadIcon(getPackageManager()); Bitmap raw=Bitmap.createBitmap(SIZE,SIZE,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(raw);
         if(remove && d instanceof AdaptiveIconDrawable){Drawable fg=((AdaptiveIconDrawable)d).getForeground(); if(fg!=null){fg.setBounds(-35,-35,SIZE+35,SIZE+35);fg.draw(c);if(!hasVisible(raw)){c.drawColor(Color.TRANSPARENT,PorterDuff.Mode.CLEAR);d.setBounds(12,12,180,180);d.draw(c);}}else{d.setBounds(12,12,180,180);d.draw(c);}}
         else{d.setBounds(12,12,180,180);d.draw(c);}
-        int[] pixels=new int[SIZE*SIZE];
-        raw.getPixels(pixels,0,SIZE,0,0,SIZE,SIZE);
-        for(int i=0;i<pixels.length;i++){
-            int v=pixels[i], a=Color.alpha(v), red=Color.red(v), green=Color.green(v), blue=Color.blue(v);
+        int[] pixels=new int[SIZE*SIZE]; raw.getPixels(pixels,0,SIZE,0,0,SIZE,SIZE);
+        int[] out=new int[pixels.length]; float strength=alpha/100f;
+        for(int y=0;y<SIZE;y++)for(int x=0;x<SIZE;x++){
+            int i=y*SIZE+x,v=pixels[i],a=Color.alpha(v), red=Color.red(v),green=Color.green(v),blue=Color.blue(v);
+            float lum=(0.2126f*red+0.7152f*green+0.0722f*blue)/255f;
             int chroma=Math.max(red,Math.max(green,blue))-Math.min(red,Math.min(green,blue));
-            int gray=Math.round(0.2126f*red+0.7152f*green+0.0722f*blue);
-            float keep=cut ? Math.max(0f,Math.min(1f,(12f-chroma)/9f)) : (0.25f+0.75f*gray/255f);
-            int outA=Math.round(a*alpha/100f*keep);
-            int shade=cut?gray:235;
-            pixels[i]=outA==0?0:Color.argb(outA,shade,shade,shade);
+            float edge=0f;
+            if(x>0 && x<SIZE-1 && y>0 && y<SIZE-1){
+                edge=Math.min(1f,(Math.abs(luminance(pixels[i+1])-luminance(pixels[i-1]))+Math.abs(luminance(pixels[i+SIZE])-luminance(pixels[i-SIZE])))*2.1f);
+                edge=Math.max(edge,Math.abs(Color.alpha(pixels[i+1])-Color.alpha(pixels[i-1]))/255f);
+                edge=Math.max(edge,Math.abs(Color.alpha(pixels[i+SIZE])-Color.alpha(pixels[i-SIZE]))/255f);
+            }
+            float neutral=0.11f+0.36f*lum+0.38f*edge+0.09f*(1f-y/(float)SIZE);
+            float keep=cut?Math.max(0f,Math.min(1f,(12f-chroma)/9f)):Math.min(1f,neutral);
+            int outA=Math.min(255,Math.round(a*strength*keep));int shade=220+Math.round(35f*edge);
+            out[i]=outA==0?0:Color.argb(outA,shade,shade,shade);
         }
-        raw.setPixels(pixels,0,SIZE,0,0,SIZE,SIZE);return raw;
+        raw.setPixels(out,0,SIZE,0,0,SIZE,SIZE);return raw;
     }
+    private static float luminance(int v){return (0.2126f*Color.red(v)+0.7152f*Color.green(v)+0.0722f*Color.blue(v))/255f;}
     private static boolean hasVisible(Bitmap b){for(int y=0;y<SIZE;y+=6)for(int x=0;x<SIZE;x+=6)if(Color.alpha(b.getPixel(x,y))>20)return true;return false;}
-    private void chooseFile(){pendingOpacity=opacity.getProgress();pendingRemove=removeBackground.isChecked();pendingCut=cutColors.isChecked();pendingTitle="Mistral Glass "+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(new Date());Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,pendingTitle+".hnt");startActivityForResult(i,EXPORT);}
-    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("title",pendingTitle);b.putInt("alpha",pendingOpacity);b.putBoolean("remove",pendingRemove);b.putBoolean("cut",pendingCut);}
-    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request!=EXPORT||result!=RESULT_OK||data==null||data.getData()==null)return;Uri uri=data.getData();String title=pendingTitle;int a=pendingOpacity;boolean remove=pendingRemove,cut=pendingCut;busy=true;export.setEnabled(false);status.setText("Создание темы…");worker.execute(()->{try{List<ResolveInfo> list=new ArrayList<>(getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0));int count=writeTheme(uri,title,a,remove,cut,list);runOnUiThread(()->{if(isDestroyed())return;busy=false;export.setEnabled(true);status.setText("Готово: "+count+" приложений. Примените значки в Темах.");});}catch(Exception e){runOnUiThread(()->{if(isDestroyed())return;busy=false;export.setEnabled(true);status.setText("Ошибка экспорта: "+e.getMessage());});}});}
+    private void pickFolder(boolean auto){exportAfterFolder=auto;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,FOLDER);}
+    private void chooseFile(){if(busy)return;pendingOpacity=opacity.getProgress();pendingRemove=removeBackground.isChecked();pendingCut=cutColors.isChecked();pendingTitle="Mistral Glass "+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(new Date());String saved=getPreferences(0).getString("themeFolder",null);if(saved==null){pickFolder(true);return;}exportToFolder(Uri.parse(saved));}
+    private void exportToFolder(Uri tree){
+        if(busy)return;String title=pendingTitle;int a=pendingOpacity;boolean remove=pendingRemove,cut=pendingCut;busy=true;export.setEnabled(false);status.setText("Создаём стеклянные иконки…");
+        worker.execute(()->{Uri uri=null;try{
+            Uri dir=android.provider.DocumentsContract.buildDocumentUriUsingTree(tree,android.provider.DocumentsContract.getTreeDocumentId(tree));
+            uri=android.provider.DocumentsContract.createDocument(getContentResolver(),dir,"application/octet-stream",title+".hnt");
+            if(uri==null)throw new IOException("Не удалось создать файл темы");
+            List<ResolveInfo> list=new ArrayList<>(getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0));
+            int count=writeTheme(uri,title,a,remove,cut,list);
+            runOnUiThread(()->{if(isDestroyed())return;busy=false;export.setEnabled(true);status.setText("Тема сохранена · "+count+" приложений. Подтвердите применение в HONOR Темах.");launchThemes();});
+        }catch(Exception e){if(uri!=null){try{android.provider.DocumentsContract.deleteDocument(getContentResolver(),uri);}catch(Exception ignored){}}runOnUiThread(()->{if(isDestroyed())return;busy=false;export.setEnabled(true);status.setText("Ошибка сохранения. Выберите папку HONOR/Themes повторно. "+e.getMessage());});}});
+    }
+    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("title",pendingTitle);b.putInt("alpha",pendingOpacity);b.putBoolean("remove",pendingRemove);b.putBoolean("cut",pendingCut);b.putBoolean("autoFolder",exportAfterFolder);}
+    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request!=FOLDER||result!=RESULT_OK||data==null||data.getData()==null)return;Uri tree=data.getData();try{getContentResolver().takePersistableUriPermission(tree,data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION));getPreferences(0).edit().putString("themeFolder",tree.toString()).apply();status.setText("Папка тем сохранена");if(exportAfterFolder){exportAfterFolder=false;exportToFolder(tree);}}catch(Exception e){status.setText("Нет доступа к папке. Выберите HONOR/Themes.");}}
     private void launchThemes(){for(String pkg:new String[]{"com.hihonor.android.thememanager","com.huawei.android.thememanager"}){Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i!=null){startActivity(i);return;}}Toast.makeText(this,"Откройте приложение Темы вручную",Toast.LENGTH_LONG).show();}
     private static byte[] png(Bitmap b)throws IOException{ByteArrayOutputStream o=new ByteArrayOutputStream();if(!b.compress(Bitmap.CompressFormat.PNG,100,o))throw new IOException("PNG encoding failed");return o.toByteArray();}
     private static void stored(ZipOutputStream z,String name,byte[] bytes)throws IOException{CRC32 crc=new CRC32();crc.update(bytes);ZipEntry e=new ZipEntry(name);e.setMethod(ZipEntry.STORED);e.setSize(bytes.length);e.setCompressedSize(bytes.length);e.setCrc(crc.getValue());z.putNextEntry(e);z.write(bytes);z.closeEntry();}
