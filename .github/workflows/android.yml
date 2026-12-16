@@ -20,8 +20,8 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle :app:assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk MistralGlass-0.1.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk MistralGlass-0.2.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Mistral-Glass-debug
-          path: MistralGlass-0.1.apk
+          path: MistralGlass-0.2.apk
