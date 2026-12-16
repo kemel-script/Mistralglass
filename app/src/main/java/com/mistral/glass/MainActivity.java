@@ -33,25 +33,25 @@ public class MainActivity extends Activity {
         LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setPadding(dp(22),dp(48),dp(22),dp(36));
         root.setBackgroundColor(0xff080b10); scroll.addView(root); setContentView(scroll);
         TextView eyebrow=text("M I S T R A L    /    G L A S S",12,0xffa4c7e4); eyebrow.setLetterSpacing(0.06f); root.addView(eyebrow);
-        TextView heading=text("Стеклянные\nиконки",37,0xfff0f5ff); heading.setTypeface(Typeface.create("sans-serif-light",0)); add(root,heading,15);
-        add(root,text("Бесцветное стекло · MagicOS",15,0xffa5aebc),5);
+        TextView heading=text("Liquid Glass\nИконки",37,0xfff0f5ff); heading.setTypeface(Typeface.create("sans-serif-light",0)); add(root,heading,15);
+        add(root,text("CLEAR EDITION · MagicOS",15,0xffa5aebc),5);
         LinearLayout hero=panel(); add(root,hero,26);
         hero.addView(text("ПРЕДПРОСМОТР",12,0xffb6c8dd));
         samples=new LinearLayout(this); samples.setOrientation(0); samples.setGravity(Gravity.CENTER); samples.setPadding(dp(7),dp(26),dp(7),dp(26));
-        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff223448,0xff090e16,0xff4a5564}); bg.setCornerRadius(dp(22)); samples.setBackground(bg);
-        add(hero,samples,14); add(hero,text("Нейтральное стекло без исходных цветов",13,0xffa5aebc),12);
+        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff657a8b,0xff182638,0xff060b11}); bg.setCornerRadius(dp(22)); samples.setBackground(bg);
+        add(hero,samples,14); add(hero,text("Прозрачные плитки · серебристые символы · световые грани",13,0xffa5aebc),12);
         LinearLayout settings=panel(); add(root,settings,16);
-        opacityLabel=text("Плотность стекла · 42%",18,0xfff0f5ff); settings.addView(opacityLabel);
-        opacity=new SeekBar(this); opacity.setMax(100); opacity.setProgress(getPreferences(0).getInt("opacity",42)); opacityLabel.setText("Плотность стекла · "+opacity.getProgress()+"%"); add(settings,opacity,9);
+        opacityLabel=text("Плотность стекла · 72%",18,0xfff0f5ff); settings.addView(opacityLabel);
+        opacity=new SeekBar(this); opacity.setMax(100); opacity.setProgress(getPreferences(0).getInt("glass4Opacity",72)); opacityLabel.setText("Плотность стекла · "+opacity.getProgress()+"%"); add(settings,opacity,9);
         removeBackground=new Switch(this); removeBackground.setText("Только символы, без стеклянной плитки"); removeBackground.setTextColor(0xffe6edf6); removeBackground.setChecked(getPreferences(0).getBoolean("remove",false)); add(settings,removeBackground,15);
         cutColors=new Switch(this); cutColors.setText("Убрать цветные области полностью"); cutColors.setTextColor(0xffe6edf6); cutColors.setChecked(false); add(settings,cutColors,10);
         add(settings,text("В обычном режиме логотипы сохраняют форму, а фон пропускает обои.",13,0xffa5aebc),10);
         status=text("Поиск приложений…",14,0xffb6c8dd); add(root,status,22);
-        export=new Button(this); styleButton(export,"Подготовить и открыть тему",true); export.setEnabled(false); add(root,export,12);
+        export=new Button(this); styleButton(export,"Создать Liquid Glass",true); export.setEnabled(false); add(root,export,12);
         openThemes=new Button(this); styleButton(openThemes,"Открыть HONOR Темы",false); add(root,openThemes,10);
         Button folder=new Button(this); styleButton(folder,"Выбрать папку тем",false); add(root,folder,10);
         add(root,text("Первый раз выберите папку HONOR/Themes. Далее приложение сохраняет тему автоматически и открывает Темы. Нажмите «Применить» в разделе значков. Системное подтверждение требуется MagicOS.",13,0xffa5aebc),18);
-        opacity.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int p,boolean u){opacityLabel.setText("Плотность стекла · "+p+"%");if(u)getPreferences(0).edit().putInt("opacity",p).apply();updatePreviews();} public void onStartTrackingTouch(SeekBar s){} public void onStopTrackingTouch(SeekBar s){}});
+        opacity.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int p,boolean u){opacityLabel.setText("Плотность стекла · "+p+"%");if(u)getPreferences(0).edit().putInt("glass4Opacity",p).apply();updatePreviews();} public void onStartTrackingTouch(SeekBar s){} public void onStopTrackingTouch(SeekBar s){}});
         removeBackground.setOnCheckedChangeListener((v,checked)->{getPreferences(0).edit().putBoolean("remove",checked).apply();updatePreviews();}); cutColors.setOnCheckedChangeListener((v,checked)->updatePreviews());
         export.setOnClickListener(v->chooseFile()); openThemes.setOnClickListener(v->launchThemes()); folder.setOnClickListener(v->pickFolder(false));
         worker.execute(()->{try{
@@ -66,31 +66,48 @@ public class MainActivity extends Activity {
     private int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
     private TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
     private void add(LinearLayout root,View view,int top){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(top);root.addView(view,lp);}
-    private void initPreviews(){samples.removeAllViews();previews.clear();previewApps.clear();Set<String> seen=new HashSet<>();for(ResolveInfo r:apps){if(!seen.add(r.activityInfo.packageName))continue;ImageView im=new ImageView(this);im.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(60),1);lp.setMargins(dp(2),0,dp(2),0);samples.addView(im,lp);previews.add(im);previewApps.add(r);if(previews.size()==5)break;} updatePreviews();}
+    private void initPreviews(){samples.removeAllViews();previews.clear();previewApps.clear();Set<String> seen=new HashSet<>();for(ResolveInfo r:apps){if(!seen.add(r.activityInfo.packageName))continue;ImageView im=new ImageView(this);im.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(70),1);lp.setMargins(dp(2),0,dp(2),0);samples.addView(im,lp);previews.add(im);previewApps.add(r);if(previews.size()==4)break;} updatePreviews();}
     private void updatePreviews(){for(int i=0;i<previews.size();i++){try{previews.get(i).setImageBitmap(render(previewApps.get(i),opacity.getProgress(),removeBackground.isChecked(),cutColors.isChecked()));}catch(Exception ignored){}}}
     private Bitmap render(ResolveInfo r,int alpha,boolean remove,boolean cut){
         Drawable d=r.loadIcon(getPackageManager()); Bitmap raw=Bitmap.createBitmap(SIZE,SIZE,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(raw);
-        if(remove && d instanceof AdaptiveIconDrawable){Drawable fg=((AdaptiveIconDrawable)d).getForeground(); if(fg!=null){fg.setBounds(-35,-35,SIZE+35,SIZE+35);fg.draw(c);if(!hasVisible(raw)){c.drawColor(Color.TRANSPARENT,PorterDuff.Mode.CLEAR);d.setBounds(12,12,180,180);d.draw(c);}}else{d.setBounds(12,12,180,180);d.draw(c);}}
-        else{d.setBounds(12,12,180,180);d.draw(c);}
-        int[] pixels=new int[SIZE*SIZE]; raw.getPixels(pixels,0,SIZE,0,0,SIZE,SIZE);
-        int[] out=new int[pixels.length]; float strength=alpha/100f;
-        for(int y=0;y<SIZE;y++)for(int x=0;x<SIZE;x++){
-            int i=y*SIZE+x,v=pixels[i],a=Color.alpha(v), red=Color.red(v),green=Color.green(v),blue=Color.blue(v);
-            float lum=(0.2126f*red+0.7152f*green+0.0722f*blue)/255f;
-            int chroma=Math.max(red,Math.max(green,blue))-Math.min(red,Math.min(green,blue));
-            float edge=0f;
-            if(x>0 && x<SIZE-1 && y>0 && y<SIZE-1){
-                edge=Math.min(1f,(Math.abs(luminance(pixels[i+1])-luminance(pixels[i-1]))+Math.abs(luminance(pixels[i+SIZE])-luminance(pixels[i-SIZE])))*2.1f);
-                edge=Math.max(edge,Math.abs(Color.alpha(pixels[i+1])-Color.alpha(pixels[i-1]))/255f);
-                edge=Math.max(edge,Math.abs(Color.alpha(pixels[i+SIZE])-Color.alpha(pixels[i-SIZE]))/255f);
-            }
-            float neutral=0.11f+0.36f*lum+0.38f*edge+0.09f*(1f-y/(float)SIZE);
-            float keep=cut?Math.max(0f,Math.min(1f,(12f-chroma)/9f)):Math.min(1f,neutral);
-            int outA=Math.min(255,Math.round(a*strength*keep));int shade=220+Math.round(35f*edge);
-            out[i]=outA==0?0:Color.argb(outA,shade,shade,shade);
+        boolean mono=false;
+        if(d instanceof AdaptiveIconDrawable){
+            AdaptiveIconDrawable adaptive=(AdaptiveIconDrawable)d;
+            Drawable fg=null;
+            if(android.os.Build.VERSION.SDK_INT>=33){fg=adaptive.getMonochrome();mono=fg!=null;}
+            if(fg==null)fg=adaptive.getForeground();
+            if(fg!=null){fg.setBounds(14,14,178,178);fg.draw(c);}
         }
-        raw.setPixels(out,0,SIZE,0,0,SIZE,SIZE);return raw;
+        if(!hasVisible(raw)){c.drawColor(Color.TRANSPARENT,PorterDuff.Mode.CLEAR);d.setBounds(35,35,157,157);d.draw(c);}
+        int[] pixels=new int[SIZE*SIZE];raw.getPixels(pixels,0,SIZE,0,0,SIZE,SIZE);
+        int[] symbols=new int[pixels.length];float strength=alpha/100f;
+        int transparent=0,visible=0;float borderLum=0f;
+        for(int y=40;y<152;y++)for(int x=40;x<152;x++){int v=pixels[y*SIZE+x];if(Color.alpha(v)<24)transparent++;else visible++;}
+        int n=0;for(int y=36;y<=156;y+=12)for(int x=36;x<=156;x+=12){if(x!=36&&x!=156&&y!=36&&y!=156)continue;int v=pixels[y*SIZE+x];if(Color.alpha(v)>100){borderLum+=luminance(v);n++;}}
+        borderLum=n==0?0.35f:borderLum/n;
+        boolean silhouette=mono||transparent>visible/2;
+        for(int y=0;y<SIZE;y++)for(int x=0;x<SIZE;x++){
+            int i=y*SIZE+x,v=pixels[i],pa=Color.alpha(v),red=Color.red(v),green=Color.green(v),blue=Color.blue(v);
+            float lum=luminance(v);int chroma=Math.max(red,Math.max(green,blue))-Math.min(red,Math.min(green,blue));float edge=0f;
+            if(x>0&&x<SIZE-1&&y>0&&y<SIZE-1){
+                int left=pixels[i-1],right=pixels[i+1],top=pixels[i-SIZE],bottom=pixels[i+SIZE];
+                edge=Math.min(1f,(distance(left,right)+distance(top,bottom))*1.65f);
+            }
+            float shape=silhouette?0.55f+0.38f*lum:Math.min(1f,0.07f+Math.abs(lum-borderLum)*1.5f+0.7f*edge);
+            if(cut)shape*=Math.max(0f,Math.min(1f,(12f-chroma)/9f));
+            int aa=Math.round(pa*strength*shape);int shade=220+Math.round(35f*edge);
+            symbols[i]=aa==0?0:Color.argb(aa,shade,shade,shade);
+        }
+        raw.setPixels(symbols,0,SIZE,0,0,SIZE,SIZE);
+        Bitmap out=Bitmap.createBitmap(SIZE,SIZE,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(out);Paint p=new Paint(3);
+        RectF tile=new RectF(7,7,185,185);float radius=43f;
+        if(!remove){
+            p.setShader(new LinearGradient(12,7,165,190,new int[]{Color.argb(Math.round(75*strength),255,255,255),Color.argb(Math.round(17*strength),245,245,245),Color.argb(Math.round(44*strength),255,255,255)},new float[]{0f,0.52f,1f},Shader.TileMode.CLAMP));canvas.drawRoundRect(tile,radius,radius,p);p.setShader(null);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f);p.setShader(new LinearGradient(7,7,185,185,new int[]{Color.argb(Math.round(180*strength),255,255,255),Color.argb(Math.round(25*strength),255,255,255),Color.argb(Math.round(95*strength),255,255,255)},null,Shader.TileMode.CLAMP));canvas.drawRoundRect(tile,radius,radius,p);p.setShader(null);p.setStyle(Paint.Style.FILL);
+        }
+        p.setColor(Color.WHITE);p.setAlpha(255);canvas.drawBitmap(raw,null,new RectF(21,21,171,171),p);raw.recycle();return out;
     }
+    private static float distance(int a,int b){return (Math.abs(Color.red(a)-Color.red(b))+Math.abs(Color.green(a)-Color.green(b))+Math.abs(Color.blue(a)-Color.blue(b))+Math.abs(Color.alpha(a)-Color.alpha(b)))/1020f;}
     private static float luminance(int v){return (0.2126f*Color.red(v)+0.7152f*Color.green(v)+0.0722f*Color.blue(v))/255f;}
     private static boolean hasVisible(Bitmap b){for(int y=0;y<SIZE;y+=6)for(int x=0;x<SIZE;x+=6)if(Color.alpha(b.getPixel(x,y))>20)return true;return false;}
     private void pickFolder(boolean auto){exportAfterFolder=auto;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,FOLDER);}
@@ -99,8 +116,15 @@ public class MainActivity extends Activity {
         if(busy)return;String title=pendingTitle;int a=pendingOpacity;boolean remove=pendingRemove,cut=pendingCut;busy=true;export.setEnabled(false);status.setText("Создаём стеклянные иконки…");
         worker.execute(()->{Uri uri=null;try{
             Uri dir=android.provider.DocumentsContract.buildDocumentUriUsingTree(tree,android.provider.DocumentsContract.getTreeDocumentId(tree));
-            uri=android.provider.DocumentsContract.createDocument(getContentResolver(),dir,"application/octet-stream",title+".hnt");
+            uri=android.provider.DocumentsContract.createDocument(getContentResolver(),dir,"application/x-hnt",title+".hnt");
             if(uri==null)throw new IOException("Не удалось создать файл темы");
+            String actual=displayName(uri);
+            if(actual==null||!actual.toLowerCase(Locale.ROOT).endsWith(".hnt")){
+                Uri renamed=android.provider.DocumentsContract.renameDocument(getContentResolver(),uri,title+".hnt");
+                if(renamed!=null)uri=renamed;
+                actual=displayName(uri);
+                if(actual==null||!actual.toLowerCase(Locale.ROOT).endsWith(".hnt"))throw new IOException("Файловый менеджер не сохранил расширение .hnt");
+            }
             List<ResolveInfo> list=new ArrayList<>(getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0));
             int count=writeTheme(uri,title,a,remove,cut,list);
             runOnUiThread(()->{if(isDestroyed())return;busy=false;export.setEnabled(true);status.setText("Тема сохранена · "+count+" приложений. Подтвердите применение в HONOR Темах.");launchThemes();});
@@ -108,6 +132,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("title",pendingTitle);b.putInt("alpha",pendingOpacity);b.putBoolean("remove",pendingRemove);b.putBoolean("cut",pendingCut);b.putBoolean("autoFolder",exportAfterFolder);}
     @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request!=FOLDER||result!=RESULT_OK||data==null||data.getData()==null)return;Uri tree=data.getData();try{getContentResolver().takePersistableUriPermission(tree,data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION));getPreferences(0).edit().putString("themeFolder",tree.toString()).apply();status.setText("Папка тем сохранена");if(exportAfterFolder){exportAfterFolder=false;exportToFolder(tree);}}catch(Exception e){status.setText("Нет доступа к папке. Выберите HONOR/Themes.");}}
+    private String displayName(Uri uri){try(android.database.Cursor c=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){return c!=null&&c.moveToFirst()?c.getString(0):null;}}
     private void launchThemes(){for(String pkg:new String[]{"com.hihonor.android.thememanager","com.huawei.android.thememanager"}){Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i!=null){startActivity(i);return;}}Toast.makeText(this,"Откройте приложение Темы вручную",Toast.LENGTH_LONG).show();}
     private static byte[] png(Bitmap b)throws IOException{ByteArrayOutputStream o=new ByteArrayOutputStream();if(!b.compress(Bitmap.CompressFormat.PNG,100,o))throw new IOException("PNG encoding failed");return o.toByteArray();}
     private static void stored(ZipOutputStream z,String name,byte[] bytes)throws IOException{CRC32 crc=new CRC32();crc.update(bytes);ZipEntry e=new ZipEntry(name);e.setMethod(ZipEntry.STORED);e.setSize(bytes.length);e.setCompressedSize(bytes.length);e.setCrc(crc.getValue());z.putNextEntry(e);z.write(bytes);z.closeEntry();}
@@ -118,10 +143,10 @@ public class MainActivity extends Activity {
             try(ZipOutputStream z=new ZipOutputStream(new FileOutputStream(inner))){for(ResolveInfo r:list){String pkg=r.activityInfo.packageName,cls=r.activityInfo.name;if(!pkg.matches("[A-Za-z0-9_.$]+"))continue;Bitmap b;try{b=render(r,alpha,remove,cut);}catch(RuntimeException ex){continue;}try{byte[] bytes=png(b);if(names.add(pkg+".png")){stored(z,pkg+".png",bytes);packages.add(pkg);}if(cls!=null&&cls.matches("[A-Za-z0-9_.$]+")&&names.add(cls+".png"))stored(z,cls+".png",bytes);if(sample.size()<12)sample.add(b.copy(Bitmap.Config.ARGB_8888,false));}finally{b.recycle();}}
                 Bitmap clear=Bitmap.createBitmap(SIZE,SIZE,Bitmap.Config.ARGB_8888);byte[] transparent=png(clear);stored(z,"icon_background.png",transparent);stored(z,"icon_border.png",transparent);clear.recycle();}
             if(packages.isEmpty())throw new IOException("Нет доступных приложений");
-            Bitmap cover=Bitmap.createBitmap(720,1280,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(cover);Paint p=new Paint(3);p.setShader(new LinearGradient(0,0,720,1280,new int[]{0xff091719,0xff34565a,0xff0b1115},null,Shader.TileMode.CLAMP));c.drawPaint(p);p.setShader(null);p.setColor(0xffe6f4f5);p.setTextSize(60);p.setTypeface(Typeface.create("sans-serif-medium",0));c.drawText("Mistral Glass",54,145,p);p.setTextSize(28);c.drawText("Opacity / "+alpha+"%",56,200,p);for(int i=0;i<sample.size();i++){int x=65+(i%3)*205,y=300+(i/3)*205;c.drawBitmap(sample.get(i),null,new Rect(x,y,x+170,y+170),p);}byte[] preview=jpeg(cover);cover.recycle();
-            String xml="<?xml version=\"1.0\" encoding=\"utf-8\"?><HwTheme><title>"+title+"</title><title-cn>"+title+"</title-cn><author>Mistral Glass</author><designer>Mistral Glass</designer><version>12</version><font>Default</font></HwTheme>";
+            Bitmap cover=Bitmap.createBitmap(720,1280,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(cover);Paint p=new Paint(3);p.setShader(new LinearGradient(0,0,720,1280,new int[]{0xff091719,0xff34565a,0xff0b1115},null,Shader.TileMode.CLAMP));c.drawPaint(p);p.setShader(null);p.setColor(0xffe6f4f5);p.setTextSize(60);p.setTypeface(Typeface.create("sans-serif-medium",0));c.drawText("Mistral Glass",54,145,p);p.setTextSize(28);c.drawText("Opacity / "+alpha+"%",56,200,p);for(int i=0;i<sample.size();i++){int x=65+(i%3)*205,y=300+(i/3)*205;c.drawBitmap(sample.get(i),null,new Rect(x,y,x+170,y+170),p);}byte[] preview=jpeg(cover);Bitmap thumb=Bitmap.createScaledBitmap(cover,180,320,true);byte[] small=jpeg(thumb);thumb.recycle();cover.recycle();
+            String xml="<?xml version=\"1.0\" encoding=\"utf-8\"?><HnTheme><title>"+title+"</title><title-cn>"+title+"</title-cn><author>Mistral Glass</author><designer>Mistral Glass</designer><version>11.0</version><font>Default</font></HnTheme>";
             OutputStream stream=getContentResolver().openOutputStream(uri,"w");if(stream==null)throw new IOException("Не удалось открыть файл");
-            try(ZipOutputStream out=new ZipOutputStream(stream)){stored(out,"preview/",new byte[0]);stored(out,"preview/icon_small.jpg",preview);stored(out,"preview/preview_icons_0.jpg",preview);stored(out,"preview/preview_unlock_0.jpg",preview);stored(out,"unlock/",new byte[0]);stored(out,"unlock/theme.xml","<?xml version=\"1.0\" encoding=\"utf-8\"?><theme/>".getBytes(StandardCharsets.UTF_8));stored(out,"description.xml",xml.getBytes(StandardCharsets.UTF_8));stored(out,"icons",java.nio.file.Files.readAllBytes(inner.toPath()));}
+            try(ZipOutputStream out=new ZipOutputStream(stream)){stored(out,"preview/",new byte[0]);stored(out,"preview/icon_small.jpg",small);stored(out,"preview/icon_small_1.jpg",small);stored(out,"preview/cover.jpg",preview);stored(out,"preview/preview_icons_0.jpg",preview);stored(out,"preview/preview_unlock_0.jpg",preview);stored(out,"unlock/",new byte[0]);stored(out,"unlock/theme.xml","<?xml version=\"1.0\" encoding=\"utf-8\"?><theme/>".getBytes(StandardCharsets.UTF_8));stored(out,"description.xml",xml.getBytes(StandardCharsets.UTF_8));stored(out,"icons",java.nio.file.Files.readAllBytes(inner.toPath()));}
             return packages.size();
         }finally{inner.delete();for(Bitmap b:sample)b.recycle();}
     }
