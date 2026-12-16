@@ -34,24 +34,24 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(0xff080b10); scroll.addView(root); setContentView(scroll);
         TextView eyebrow=text("M I S T R A L    /    G L A S S",12,0xffa4c7e4); eyebrow.setLetterSpacing(0.06f); root.addView(eyebrow);
         TextView heading=text("Liquid Glass\nИконки",37,0xfff0f5ff); heading.setTypeface(Typeface.create("sans-serif-light",0)); add(root,heading,15);
-        add(root,text("CLEAR EDITION · MagicOS",15,0xffa5aebc),5);
+        add(root,text("CLEAR GLASS 2 · MagicOS",15,0xffa5aebc),5);
         LinearLayout hero=panel(); add(root,hero,26);
         hero.addView(text("ПРЕДПРОСМОТР",12,0xffb6c8dd));
         samples=new LinearLayout(this); samples.setOrientation(0); samples.setGravity(Gravity.CENTER); samples.setPadding(dp(7),dp(26),dp(7),dp(26));
         GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff657a8b,0xff182638,0xff060b11}); bg.setCornerRadius(dp(22)); samples.setBackground(bg);
         add(hero,samples,14); add(hero,text("Прозрачные плитки · серебристые символы · световые грани",13,0xffa5aebc),12);
         LinearLayout settings=panel(); add(root,settings,16);
-        opacityLabel=text("Плотность стекла · 72%",18,0xfff0f5ff); settings.addView(opacityLabel);
-        opacity=new SeekBar(this); opacity.setMax(100); opacity.setProgress(getPreferences(0).getInt("glass4Opacity",72)); opacityLabel.setText("Плотность стекла · "+opacity.getProgress()+"%"); add(settings,opacity,9);
+        opacityLabel=text("Плотность фона · 45%",18,0xfff0f5ff); settings.addView(opacityLabel);
+        opacity=new SeekBar(this); opacity.setMax(100); opacity.setProgress(getPreferences(0).getInt("glass5Opacity",45)); opacityLabel.setText("Плотность фона · "+opacity.getProgress()+"%"); add(settings,opacity,9);
         removeBackground=new Switch(this); removeBackground.setText("Только символы, без стеклянной плитки"); removeBackground.setTextColor(0xffe6edf6); removeBackground.setChecked(getPreferences(0).getBoolean("remove",false)); add(settings,removeBackground,15);
         cutColors=new Switch(this); cutColors.setText("Убрать цветные области полностью"); cutColors.setTextColor(0xffe6edf6); cutColors.setChecked(false); add(settings,cutColors,10);
-        add(settings,text("В обычном режиме логотипы сохраняют форму, а фон пропускает обои.",13,0xffa5aebc),10);
+        add(settings,text("Символы остаются яркими при любой плотности фона. Для системного стеклянного оформления включите «Только символы».",13,0xffa5aebc),10);
         status=text("Поиск приложений…",14,0xffb6c8dd); add(root,status,22);
         export=new Button(this); styleButton(export,"Создать Liquid Glass",true); export.setEnabled(false); add(root,export,12);
         openThemes=new Button(this); styleButton(openThemes,"Открыть HONOR Темы",false); add(root,openThemes,10);
         Button folder=new Button(this); styleButton(folder,"Выбрать папку тем",false); add(root,folder,10);
         add(root,text("Первый раз выберите папку HONOR/Themes. Далее приложение сохраняет тему автоматически и открывает Темы. Нажмите «Применить» в разделе значков. Системное подтверждение требуется MagicOS.",13,0xffa5aebc),18);
-        opacity.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int p,boolean u){opacityLabel.setText("Плотность стекла · "+p+"%");if(u)getPreferences(0).edit().putInt("glass4Opacity",p).apply();updatePreviews();} public void onStartTrackingTouch(SeekBar s){} public void onStopTrackingTouch(SeekBar s){}});
+        opacity.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int p,boolean u){opacityLabel.setText("Плотность фона · "+p+"%");if(u)getPreferences(0).edit().putInt("glass5Opacity",p).apply();updatePreviews();} public void onStartTrackingTouch(SeekBar s){} public void onStopTrackingTouch(SeekBar s){}});
         removeBackground.setOnCheckedChangeListener((v,checked)->{getPreferences(0).edit().putBoolean("remove",checked).apply();updatePreviews();}); cutColors.setOnCheckedChangeListener((v,checked)->updatePreviews());
         export.setOnClickListener(v->chooseFile()); openThemes.setOnClickListener(v->launchThemes()); folder.setOnClickListener(v->pickFolder(false));
         worker.execute(()->{try{
@@ -72,46 +72,61 @@ public class MainActivity extends Activity {
         Drawable d=r.loadIcon(getPackageManager()); Bitmap raw=Bitmap.createBitmap(SIZE,SIZE,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(raw);
         boolean mono=false;
         if(d instanceof AdaptiveIconDrawable){
-            AdaptiveIconDrawable adaptive=(AdaptiveIconDrawable)d;
-            Drawable fg=null;
+            AdaptiveIconDrawable adaptive=(AdaptiveIconDrawable)d;Drawable fg=null;
             if(android.os.Build.VERSION.SDK_INT>=33){fg=adaptive.getMonochrome();mono=fg!=null;}
             if(fg==null)fg=adaptive.getForeground();
-            if(fg!=null){fg.setBounds(14,14,178,178);fg.draw(c);}
+            if(fg!=null){fg.setBounds(0,0,SIZE,SIZE);fg.draw(c);}
         }
-        if(!hasVisible(raw)){c.drawColor(Color.TRANSPARENT,PorterDuff.Mode.CLEAR);d.setBounds(35,35,157,157);d.draw(c);}
+        if(!hasVisible(raw)){mono=false;c.drawColor(Color.TRANSPARENT,PorterDuff.Mode.CLEAR);d.setBounds(10,10,182,182);d.draw(c);}
         int[] pixels=new int[SIZE*SIZE];raw.getPixels(pixels,0,SIZE,0,0,SIZE,SIZE);
-        int[] symbols=new int[pixels.length];float strength=alpha/100f;
-        int transparent=0,visible=0;float borderLum=0f;
-        for(int y=40;y<152;y++)for(int x=40;x<152;x++){int v=pixels[y*SIZE+x];if(Color.alpha(v)<24)transparent++;else visible++;}
-        int n=0;for(int y=36;y<=156;y+=12)for(int x=36;x<=156;x+=12){if(x!=36&&x!=156&&y!=36&&y!=156)continue;int v=pixels[y*SIZE+x];if(Color.alpha(v)>100){borderLum+=luminance(v);n++;}}
-        borderLum=n==0?0.35f:borderLum/n;
-        boolean silhouette=mono||transparent>visible/2;
+        int[] palette=new int[4096];int samples=0;int left=SIZE,top=SIZE,right=-1,bottom=-1,visible=0;
+        for(int y=0;y<SIZE;y++)for(int x=0;x<SIZE;x++)if(Color.alpha(pixels[y*SIZE+x])>80){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);visible++;}
+        if(right<left){raw.recycle();return Bitmap.createBitmap(SIZE,SIZE,Bitmap.Config.ARGB_8888);}
+        // Sample the perimeter of the actual icon artwork, not the transparent outer padding.
+        for(int k=0;k<32;k++){
+            int x=left+(right-left)*k/31,y=top+(bottom-top)*k/31;
+            for(int j=top;j<=bottom;j++)if(Color.alpha(pixels[j*SIZE+x])>210){palette[bucket(pixels[j*SIZE+x])]++;samples++;break;}
+            for(int j=bottom;j>=top;j--)if(Color.alpha(pixels[j*SIZE+x])>210){palette[bucket(pixels[j*SIZE+x])]++;samples++;break;}
+            for(int j=left;j<=right;j++)if(Color.alpha(pixels[y*SIZE+j])>210){palette[bucket(pixels[y*SIZE+j])]++;samples++;break;}
+            for(int j=right;j>=left;j--)if(Color.alpha(pixels[y*SIZE+j])>210){palette[bucket(pixels[y*SIZE+j])]++;samples++;break;}
+        }
+        int best=0;for(int i=1;i<palette.length;i++)if(palette[i]>palette[best])best=i;
+        int bg=Color.rgb(((best>>8)&15)*16+8,((best>>4)&15)*16+8,(best&15)*16+8);
+        boolean flat=!mono&&samples>0&&palette[best]>=samples*0.42f&&visible>0.42f*(right-left+1)*(bottom-top+1);
+        int different=0;if(flat)for(int v:pixels)if(Color.alpha(v)>100&&rgbDistance(v,bg)>0.22f)different++;
+        // Keep simple single-colour symbols intact rather than accidentally deleting them.
+        flat=flat&&different>visible*0.035f&&different<visible*0.85f;
+        int[] symbols=new int[pixels.length];int x0=SIZE,y0=SIZE,x1=-1,y1=-1;
         for(int y=0;y<SIZE;y++)for(int x=0;x<SIZE;x++){
             int i=y*SIZE+x,v=pixels[i],pa=Color.alpha(v),red=Color.red(v),green=Color.green(v),blue=Color.blue(v);
-            float lum=luminance(v);int chroma=Math.max(red,Math.max(green,blue))-Math.min(red,Math.min(green,blue));float edge=0f;
-            if(x>0&&x<SIZE-1&&y>0&&y<SIZE-1){
-                int left=pixels[i-1],right=pixels[i+1],top=pixels[i-SIZE],bottom=pixels[i+SIZE];
-                edge=Math.min(1f,(distance(left,right)+distance(top,bottom))*1.65f);
-            }
-            float shape=silhouette?0.55f+0.38f*lum:Math.min(1f,0.07f+Math.abs(lum-borderLum)*1.5f+0.7f*edge);
-            if(cut)shape*=Math.max(0f,Math.min(1f,(12f-chroma)/9f));
-            int aa=Math.round(pa*strength*shape);int shade=220+Math.round(35f*edge);
+            float mask=flat?Math.max(0f,Math.min(1f,(rgbDistance(v,bg)-0.07f)/0.31f)):1f;
+            if(cut){int chroma=Math.max(red,Math.max(green,blue))-Math.min(red,Math.min(green,blue));mask*=Math.max(0f,Math.min(1f,(16f-chroma)/12f));}
+            // Glyph opacity is independent from glass density: icons stay legible.
+            int aa=Math.round(pa*0.94f*mask);
+            int shade=mono||flat?248:Math.round(188+62*luminance(v));
             symbols[i]=aa==0?0:Color.argb(aa,shade,shade,shade);
+            if(aa>90){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
         }
         raw.setPixels(symbols,0,SIZE,0,0,SIZE,SIZE);
         Bitmap out=Bitmap.createBitmap(SIZE,SIZE,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(out);Paint p=new Paint(3);
-        RectF tile=new RectF(7,7,185,185);float radius=43f;
+        float strength=alpha/100f;RectF tile=new RectF(7,7,185,185);float radius=43f;
         if(!remove){
-            p.setShader(new LinearGradient(12,7,165,190,new int[]{Color.argb(Math.round(75*strength),255,255,255),Color.argb(Math.round(17*strength),245,245,245),Color.argb(Math.round(44*strength),255,255,255)},new float[]{0f,0.52f,1f},Shader.TileMode.CLAMP));canvas.drawRoundRect(tile,radius,radius,p);p.setShader(null);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f);p.setShader(new LinearGradient(7,7,185,185,new int[]{Color.argb(Math.round(180*strength),255,255,255),Color.argb(Math.round(25*strength),255,255,255),Color.argb(Math.round(95*strength),255,255,255)},null,Shader.TileMode.CLAMP));canvas.drawRoundRect(tile,radius,radius,p);p.setShader(null);p.setStyle(Paint.Style.FILL);
+            p.setShader(new LinearGradient(12,7,165,190,new int[]{Color.argb(Math.round(42*strength),255,255,255),Color.argb(Math.round(6*strength),245,245,245),Color.argb(Math.round(24*strength),255,255,255)},new float[]{0f,0.52f,1f},Shader.TileMode.CLAMP));canvas.drawRoundRect(tile,radius,radius,p);p.setShader(null);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setShader(new LinearGradient(7,7,185,185,new int[]{Color.argb(Math.round(155*strength),255,255,255),Color.argb(Math.round(15*strength),255,255,255),Color.argb(Math.round(85*strength),255,255,255)},null,Shader.TileMode.CLAMP));canvas.drawRoundRect(tile,radius,radius,p);p.setShader(null);p.setStyle(Paint.Style.FILL);
         }
-        p.setColor(Color.WHITE);p.setAlpha(255);canvas.drawBitmap(raw,null,new RectF(21,21,171,171),p);raw.recycle();return out;
+        if(x1>=x0&&y1>=y0){
+            x0=Math.max(0,x0-2);y0=Math.max(0,y0-2);x1=Math.min(SIZE-1,x1+2);y1=Math.min(SIZE-1,y1+2);
+            int w=x1-x0+1,h=y1-y0+1;float scale=126f/Math.max(w,h),dw=w*scale,dh=h*scale;
+            p.setColor(Color.WHITE);p.setAlpha(255);canvas.drawBitmap(raw,new Rect(x0,y0,x1+1,y1+1),new RectF((SIZE-dw)/2,(SIZE-dh)/2,(SIZE+dw)/2,(SIZE+dh)/2),p);
+        }
+        raw.recycle();return out;
     }
-    private static float distance(int a,int b){return (Math.abs(Color.red(a)-Color.red(b))+Math.abs(Color.green(a)-Color.green(b))+Math.abs(Color.blue(a)-Color.blue(b))+Math.abs(Color.alpha(a)-Color.alpha(b)))/1020f;}
+    private static int bucket(int v){return ((Color.red(v)>>4)<<8)|((Color.green(v)>>4)<<4)|(Color.blue(v)>>4);}
+    private static float rgbDistance(int a,int b){return Math.max(Math.abs(Color.red(a)-Color.red(b)),Math.max(Math.abs(Color.green(a)-Color.green(b)),Math.abs(Color.blue(a)-Color.blue(b))))/255f;}
     private static float luminance(int v){return (0.2126f*Color.red(v)+0.7152f*Color.green(v)+0.0722f*Color.blue(v))/255f;}
     private static boolean hasVisible(Bitmap b){for(int y=0;y<SIZE;y+=6)for(int x=0;x<SIZE;x+=6)if(Color.alpha(b.getPixel(x,y))>20)return true;return false;}
     private void pickFolder(boolean auto){exportAfterFolder=auto;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,FOLDER);}
-    private void chooseFile(){if(busy)return;pendingOpacity=opacity.getProgress();pendingRemove=removeBackground.isChecked();pendingCut=cutColors.isChecked();pendingTitle="Mistral Glass "+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(new Date());String saved=getPreferences(0).getString("themeFolder",null);if(saved==null){pickFolder(true);return;}exportToFolder(Uri.parse(saved));}
+    private void chooseFile(){if(busy)return;pendingOpacity=opacity.getProgress();pendingRemove=removeBackground.isChecked();pendingCut=cutColors.isChecked();pendingTitle="Mistral Glass 0.5 "+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(new Date());String saved=getPreferences(0).getString("themeFolder",null);if(saved==null){pickFolder(true);return;}exportToFolder(Uri.parse(saved));}
     private void exportToFolder(Uri tree){
         if(busy)return;String title=pendingTitle;int a=pendingOpacity;boolean remove=pendingRemove,cut=pendingCut;busy=true;export.setEnabled(false);status.setText("Создаём стеклянные иконки…");
         worker.execute(()->{Uri uri=null;try{
