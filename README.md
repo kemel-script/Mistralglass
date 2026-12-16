@@ -4,3 +4,6 @@ A Liquid Glass-inspired icon exporter for personal use on HONOR. Neutral translu
 
 ## 0.5 — Clear Glass 2
 Responds to device screenshot: independent high-opacity glyphs, normalized glyph size, lighter tile, perimeter-based legacy background extraction. Static PNGs; pinned shortcuts (e.g. payment shortcuts), dynamic or vendor-controlled icons may not use package theme assets. On-device verification required.
+
+## 0.6 — Droplet Edition
+Import a user-supplied Droplet APK or use an already installed com.droplet.iconpack. Read appfilter.xml and render mapped drawable resources without executing third-party code. Export for personal use only; no Droplet artwork bundled or redistributed. Credits: https://github.com/teamallgit/Droplet . Unmapped apps use Mistral Glass rendering. HONOR theme application still requires confirmation. Static images, not live refraction. Device validation pending.
